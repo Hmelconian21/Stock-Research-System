@@ -71,6 +71,10 @@ Ranking stocks is only useful if the top-ranked ones go on to beat the market, s
 python3 backtest/backtest.py    # → backtest/backtest_results.txt and backtest_chart.png
 ```
 
+![Growth of $1 in the screener's equal-weight top 10 vs. SPY, by trading days after the pick date](backtest/backtest_chart.png)
+
+*Covers the October 7, 2026 picks so far.*
+
 Prices come from [Tiingo](https://www.tiingo.com)'s official API when `TIINGO_API_KEY` is set, and from yfinance otherwise. Both go through one function, so switching sources doesn't touch the math.
 
 **Limits.** With only a handful of cohorts the sample is small, and cohorts a few days apart hold mostly the same stocks. The results become meaningful after several months of daily logging. Trading costs and taxes aren't included.
