@@ -78,6 +78,8 @@ Ranking stocks is only useful if the top-ranked ones go on to beat the market, s
 
 **How returns are measured.** Each trading day's first run is one cohort. Later runs the same day are skipped so the same picks aren't counted three times. Each cohort is an equal-weighted portfolio bought at the pick date's close and compared with SPY over 1, 3, 6 and 12 months, using split- and dividend-adjusted prices. Horizons only appear once enough time has passed. The report also splits picks into red-flagged and clean, which tests whether the SEC checks point at the weaker stocks.
 
+The `price` column in `picks_history.csv` is the raw price on the pick date and isn't adjusted for later splits. For example, SNDK's October 7 entry of $1,722.40 predates its 8-for-1 split on November 20, 2026. Returns are calculated from adjusted prices fetched at run time, not from that column, so a split doesn't distort the results.
+
 ```bash
 python3 backtest/backtest.py    # → backtest/backtest_results.txt and backtest_chart.png
 ```
