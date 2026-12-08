@@ -9,3 +9,13 @@ run_time,rank,ticker,score,sector,price,red_flags
 2026-10-07 12:14,8,SNDK,78.9,Information Technology,1722.4,Gross margin jump
 2026-10-07 12:14,9,DECK,77.1,Consumer Discretionary,79.6,
 2026-10-07 12:14,10,BKNG,76.6,Consumer Discretionary,156.98,
+2026-12-08 12:35,1,SNDK,98.0,Information Technology,87.515,Receivables vs. revenue growth; Gross margin jump
+2026-12-08 12:35,2,MU,91.6,Information Technology,663.33,Receivables vs. revenue growth; Gross margin jump
+2026-12-08 12:35,3,CF,88.7,Materials,116.83,
+2026-12-08 12:35,4,NEM,88.6,Materials,111.72,
+2026-12-08 12:35,5,EME,86.7,Industrials,643.163,
+2026-12-08 12:35,6,CEG,86.5,Utilities,238.725,Receivables vs. revenue growth
+2026-12-08 12:35,7,NVDA,84.6,Information Technology,130.06,Receivables vs. revenue growth; Net income vs. operating cash flow
+2026-12-08 12:35,8,FIX,83.7,Industrials,1128.155,
+2026-12-08 12:35,9,MPC,82.0,Energy,364.645,Gross margin jump
+2026-12-08 12:35,10,FIS,81.8,Financials,24.84,
