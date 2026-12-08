@@ -6,7 +6,8 @@ hand-picked peer list), scores each stock against its true sector average
 across six fundamentals metrics, shows live price + daily % change, and
 pulls news for both the overall market and your top-ranked results.
 
-FIRST RUN: Use TEST_MODE = True (default) to run on a small slice first.
+FIRST RUN: TEST_MODE is off by default (full S&P 500). Set TEST_MODE = True
+below to screen a small slice first.
 Full S&P 500 takes a while -- see the note above main() for realistic timing.
 
 Run: python3 screener.py
