@@ -25,6 +25,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
+import pandas as pd  # installed with yfinance
 import requests
 import yfinance as yf
 
@@ -132,6 +133,19 @@ GENERIC_FIRST_WORDS = {
     "Western", "Willis",
 }
 TOP_N_FOR_NEWS = 5           # only pull news for the top N ranked stocks
+
+# European (TTF) minus US (Henry Hub) natural gas price, printed as a macro
+# line in the report. Gas is 70-90% of the cash cost of making ammonia and
+# urea, and the global urea price is usually set by high-cost European plants
+# buying gas at TTF, so a wider spread means a bigger cost advantage (and
+# fatter margins) for US nitrogen producers. TTF trades in EUR/MWh and Henry
+# Hub in USD/MMBtu, so TTF is converted before subtracting.
+TTF_SYMBOL = "TTF=F"
+HENRY_HUB_SYMBOL = "NG=F"
+EURUSD_SYMBOL = "EURUSD=X"
+MMBTU_PER_MWH = 3.412
+GAS_SPREAD_LOOKBACK_DAYS = 90  # compare today's spread with roughly 3 months ago
+GAS_SPREAD_TICKERS = {"CF"}    # S&P 500 nitrogen producers; the spread prints under these too
 
 # ---------------------------------------------------------------------------
 # LOAD S&P 500 CONSTITUENTS
@@ -346,6 +360,34 @@ def get_market_headlines(max_items=5):
     return unique[:max_items]
 
 
+def get_gas_spread():
+    """TTF minus Henry Hub in USD/MMBtu, today and GAS_SPREAD_LOOKBACK_DAYS ago.
+    Returns None if any of the three series can't be fetched."""
+    try:
+        closes = {}
+        for symbol in (TTF_SYMBOL, HENRY_HUB_SYMBOL, EURUSD_SYMBOL):
+            closes[symbol] = yf.Ticker(symbol).history(period="6mo")["Close"].dropna()
+            time.sleep(REQUEST_DELAY_SECONDS)
+
+        def spread_at(i):
+            # i = -1 for the latest close; the lookback uses the last close on
+            # or before the target date, since the three series don't share
+            # exactly the same trading days (FX trades on European holidays)
+            ttf_usd = closes[TTF_SYMBOL].iloc[i] * closes[EURUSD_SYMBOL].asof(closes[TTF_SYMBOL].index[i]) / MMBTU_PER_MWH
+            hh = closes[HENRY_HUB_SYMBOL].asof(closes[TTF_SYMBOL].index[i])
+            return ttf_usd, hh, ttf_usd - hh
+
+        ttf_dates = closes[TTF_SYMBOL].index
+        past_i = ttf_dates.searchsorted(ttf_dates[-1] - pd.Timedelta(days=GAS_SPREAD_LOOKBACK_DAYS), side="right") - 1
+        ttf, hh, spread = spread_at(-1)
+        _, _, past_spread = spread_at(past_i) if past_i >= 0 else (None, None, None)
+        return {"ttf": ttf, "henry_hub": hh, "spread": spread, "past_spread": past_spread,
+                "as_of": ttf_dates[-1].date()}
+    except Exception as e:
+        print(f"  [warning] couldn't fetch gas spread: {e}")
+        return None
+
+
 # ---------------------------------------------------------------------------
 # SCORING (same logic as v3, now driven by real sector membership)
 # ---------------------------------------------------------------------------
@@ -502,7 +544,18 @@ def format_metric(metric, value):
     return f"{value:.2f}"
 
 
-def build_report(all_results, market_headlines):
+def format_gas_spread(gas):
+    """One-line summary of get_gas_spread()'s result."""
+    if gas is None:
+        return "n/a (couldn't fetch)"
+    line = (f"${gas['spread']:.2f}/MMBtu  (TTF ${gas['ttf']:.2f} - Henry Hub ${gas['henry_hub']:.2f}, "
+            f"as of {gas['as_of']})")
+    if gas["past_spread"] is not None:
+        line += f"  |  {gas['spread'] - gas['past_spread']:+.2f} vs {GAS_SPREAD_LOOKBACK_DAYS}d ago"
+    return line
+
+
+def build_report(all_results, market_headlines, gas_spread=None):
     lines = []
     lines.append("=" * 84)
     lines.append("S&P 500 RELATIVE VALUATION SCREENER" + ("  [TEST MODE]" if TEST_MODE else ""))
@@ -514,6 +567,9 @@ def build_report(all_results, market_headlines):
             lines.append(f"  - {h}")
     else:
         lines.append("  (none fetched)")
+
+    lines.append("\n--- GAS SPREAD: TTF minus HENRY HUB (US nitrogen producers' cost advantage) ---")
+    lines.append(f"  {format_gas_spread(gas_spread)}")
 
     scored = [r for r in all_results if r["score"] is not None]
     unscored = [r for r in all_results if r["score"] is None]
@@ -540,6 +596,9 @@ def build_report(all_results, market_headlines):
                 clip_str = " [clipped for scoring]" if clip_metric(metric, val) != val else ""
                 lines.append(f"    {label}: {format_metric(metric, val)}{clip_str}  |  "
                              f"sector avg: {format_metric(metric, avg)}  {p_str}")
+
+        if r["ticker"] in GAS_SPREAD_TICKERS:
+            lines.append(f"    TTF-Henry Hub gas spread: {format_gas_spread(gas_spread)}")
 
         if rank <= TOP_N_FOR_NEWS:
             headlines = get_news_for_ticker(r["ticker"])
@@ -583,7 +642,10 @@ def main():
     print("\nFetching market headlines...")
     market_headlines = get_market_headlines()
 
-    report = build_report(all_results, market_headlines)
+    print("Fetching TTF-Henry Hub gas spread...")
+    gas_spread = get_gas_spread()
+
+    report = build_report(all_results, market_headlines, gas_spread)
     print("\n" + report)
 
     with open("screener_results.txt", "w") as f:

@@ -43,9 +43,11 @@ from datetime import datetime
 # as plain modules and their functions reused as-is.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "screener"))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "statement_analyzer"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "backtest"))
 
 import screener
 import statement_analyzer as stmt
+import pick_log
 
 TOP_N = 10  # how many top-ranked stocks get the statement + news deep dive
 
@@ -245,6 +247,12 @@ def main():
     with open("combined_report.txt", "w") as f:
         f.write(report)
     print("Saved to combined_report.txt")
+
+    # Log the picks so backtest/backtest.py can later measure how they did.
+    # Test-mode runs only screen a slice of the index, so they aren't logged.
+    if not screener.TEST_MODE:
+        added = pick_log.log_picks(top_results)
+        print(f"Logged {added} picks to backtest/picks_history.csv")
 
     subject = f"Combined Report - {datetime.now().strftime('%b %d')}"
     if not (GMAIL_ADDRESS and GMAIL_APP_PASSWORD):

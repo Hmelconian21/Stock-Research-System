@@ -1,0 +1,31 @@
+==============================================================================
+SCREENER PICK BACKTEST: TOP-10 PICKS VS. S&P 500 (SPY)
+==============================================================================
+Generated: 2026-12-08 12:14
+Price source: yfinance
+Cohorts: 1 pick dates, 2026-10-07 to 2026-10-07
+
+--- SUMMARY (average across cohorts, equal-weight top 10) ---
+  Horizon   Cohorts     Picks       SPY    Excess   Beat SPY
+  1M              1     -8.7%     -5.7%     -3.0%        0/1
+  3M              0   (not enough time has passed yet)
+  6M              0   (not enough time has passed yet)
+  12M             0   (not enough time has passed yet)
+  To date         1    -17.5%     -7.1%    -10.4%        0/1
+  (Beat SPY = cohorts whose top 10 out-returned SPY over that horizon)
+
+--- RED-FLAG CHECK (each pick vs. SPY, longest horizon reached) ---
+  Picks with 1+ SEC red flag     3 picks  avg excess -24.8%
+  Picks with no red flags        7 picks  avg excess -4.2%
+
+--- BY COHORT ---
+
+2026-10-07  top 10: MU, CF, EXPE, CTVA, WYNN, DAL, FIS, SNDK, DECK, BKNG
+  1M       to 2026-11-05:  picks -8.7%  SPY -5.7%  excess -3.0%  (6/10 beat SPY)
+  To date  to 2026-12-08:  picks -17.5%  SPY -7.1%  excess -10.4%  (6/10 beat SPY)
+  per stock (to date): WYNN +11.5%, CF +2.3%, BKNG -3.4%, EXPE -4.3%, DAL -4.3%, DECK -6.4%, FIS -26.1%, MU -39.1%, CTVA -45.9%, SNDK -58.8%
+
+--- CAVEATS ---
+  - Few cohorts means a small sample; one or two big movers can swing the averages.
+  - Cohorts a few days apart hold mostly the same stocks, so they aren't independent results.
+  - No trading costs or taxes. Not investment advice.

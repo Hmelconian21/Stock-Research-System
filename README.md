@@ -44,7 +44,9 @@ flowchart TD
   - Operating cash flow below 0.7× net income over the trailing twelve months
   - A gross-margin swing of 5+ percentage points versus the same quarter a year earlier
 - **News context:** up to three headlines for each top-10 stock, kept only if they mention its ticker or company name, plus up to five de-duplicated market headlines drawn from the S&P 500, Dow, and Nasdaq index feeds.
+- **Gas spread (screener only):** European (TTF) minus US (Henry Hub) natural gas in USD/MMBtu, with its change over 90 days. It measures US nitrogen-fertilizer producers' cost advantage and also prints under CF's entry.
 - **Email alert after every run:** lists the top 10 tickers with their scores and names which red-flag checks fired for which stocks. The full report is saved to `combined_report.txt`.
+- **Pick tracking and backtest:** every full run logs its top 10 to `backtest/picks_history.csv`, and `backtest/backtest.py` measures how those picks did against SPY at 1, 3, 6 and 12 months. It also checks whether the SEC red flags actually pointed at the weaker picks. See [Backtesting the picks](#backtesting-the-picks).
 - **Growth variant:** `growth_screener.py` applies a hard ≥10% revenue-growth filter before ranking. It reuses the same scoring code.
 
 ## Challenges I solved
@@ -57,10 +59,26 @@ flowchart TD
 - **Duplicate share classes.** GOOG and GOOGL are the same company, but the two classes trade at slightly different prices, so yfinance gave them slightly different valuation ratios. In small peer groups they ended up ranked against each other: in one test run, GOOG scored 80 and GOOGL scored 20. Share classes have the same SEC CIK, so I now keep one ticker per CIK. The 503 index listings resolve to 500 companies automatically, with no hardcoded list to maintain.
 - **Valuation metrics that don't fit banks and insurers.** EV/EBITDA, FCF yield and debt/equity treat debt and cash flows as signs of leverage or spare cash, but for banks and insurers they're the business itself: deposits, insurance float, client balances. yfinance often had no EV/EBITDA or FCF for banks at all, so they were effectively ranked on the few metrics left, against payment networks and exchanges. I gave the 42 banks, insurers, brokers and lenders their own model, chosen by GICS sub-industry plus the three custody banks GICS files with asset managers. It scores P/B, ROE, PEG and revenue growth, and ranks each metric only against peers on the same model, because payment networks' ROE runs 5–20× a bank's. Scores stay on the 0–100 scale under both models. Banks with low P/B rose (USB went from #437 to #302), while HIG fell from #3 to #51, because its rank had leaned on a one-off 0.12 PEG. To check that the change didn't touch anyone else, I scored the standard-model companies with the old code on the same data and got identical results. Berkshire Hathaway is excluded and listed with its reason: since 2018, GAAP has counted its unrealized investment gains as earnings, which distorts its ROE, PEG and even yfinance's revenue figure, and yfinance's P/B for it is off by about 1,500×.
 
+## Backtesting the picks
+
+Ranking stocks is only useful if the top-ranked ones go on to beat the market, so the pipeline keeps score on itself.
+
+**Why it logs picks instead of replaying the past.** yfinance only gives today's fundamentals. Running the screener "as of" an old date would score past stocks with numbers nobody had at the time. That's look-ahead bias, and it makes a backtest look better than reality. Instead, `combined_report.py` saves each run's top 10, with that day's price and any red flags, to `backtest/picks_history.csv`. Every result therefore uses only information that existed on the pick date. The log is seeded with the October 7, 2026 run.
+
+**How returns are measured.** Each trading day's first run is one cohort. Later runs the same day are skipped so the same picks aren't counted three times. Each cohort is an equal-weighted portfolio bought at the pick date's close and compared with SPY over 1, 3, 6 and 12 months, using split- and dividend-adjusted prices. Horizons only appear once enough time has passed. The report also splits picks into red-flagged and clean, which tests whether the SEC checks point at the weaker stocks.
+
+```bash
+python3 backtest/backtest.py    # → backtest/backtest_results.txt and backtest_chart.png
+```
+
+Prices come from [Tiingo](https://www.tiingo.com)'s official API when `TIINGO_API_KEY` is set, and from yfinance otherwise. Both go through one function, so switching sources doesn't touch the math.
+
+**Limits.** With only a handful of cohorts the sample is small, and cohorts a few days apart hold mostly the same stocks. The results become meaningful after several months of daily logging. Trading costs and taxes aren't included.
+
 ## Tech stack
 
-- **Python 3:** `requests`, `yfinance`, and the standard library (`csv`, `smtplib`, `email`)
-- **Data sources:** Yahoo Finance via `yfinance` for prices and ratios, Yahoo's RSS feed for headlines, and the SEC EDGAR XBRL API for filed financial statements
+- **Python 3:** `requests`, `yfinance`, `pandas`, `matplotlib` (backtest chart), and the standard library (`csv`, `smtplib`, `email`)
+- **Data sources:** Yahoo Finance via `yfinance` for prices and ratios, Tiingo (optional) for backtest prices, Yahoo's RSS feed for headlines, and the SEC EDGAR XBRL API for filed financial statements
 - **Scheduling:** `cron`, plus `caffeinate` to keep the Mac awake during market hours
 - **Alerts:** Gmail SMTP over SSL, with credentials read from environment variables
 
@@ -84,6 +102,7 @@ cp .env.example .env   # then fill in your values
 | `GMAIL_ADDRESS` | For email alerts | The Gmail account that sends the alert |
 | `GMAIL_APP_PASSWORD` | For email alerts | A 16-character [Gmail App Password](https://support.google.com/accounts/answer/185833), not your normal password |
 | `NOTIFY_EMAIL` | Optional | Where alerts go. Defaults to `GMAIL_ADDRESS` |
+| `TIINGO_API_KEY` | Optional | Price source for the backtest (free key at tiingo.com). Without it, the backtest uses yfinance |
 
 The scripts read these with `os.environ`, so load `.env` into your shell first:
 
@@ -101,6 +120,7 @@ If the Gmail variables aren't set, the run still completes. It just skips the em
 python3 screener/screener.py                       # full ranked list → screener_results.txt
 python3 statement_analyzer/statement_analyzer.py NVDA   # red-flag checks for one ticker
 python3 combined_report/growth_screener.py --test  # growth-filtered ranking
+python3 backtest/backtest.py                       # how logged picks did vs. SPY
 ```
 
 ### Scheduling with cron
