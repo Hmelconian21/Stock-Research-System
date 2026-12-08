@@ -4,6 +4,17 @@ An automated equity-research pipeline that ranks the 500 companies in the S&P 50
 
 ![Sample output](assets/sample-output.png)
 
+## What's in this repo
+
+| Folder | What it does |
+|---|---|
+| [`combined_report/`](combined_report/) | **Start here.** The main pipeline: runs the screener, the filing checks and the news fetch, then writes the report and sends the email |
+| [`screener/`](screener/) | Ranks every S&P 500 company against its sector peers on six valuation metrics |
+| [`statement_analyzer/`](statement_analyzer/) | Checks SEC filings for earnings-quality red flags |
+| [`backtest/`](backtest/) | Logs each day's top 10 and measures how they did against the S&P 500 |
+| [`market-data/`](market-data/) | The S&P 500 constituent list: tickers, sectors and SEC IDs |
+| [`assets/`](assets/) | Images used in this README |
+
 ## How it works
 
 ```mermaid
